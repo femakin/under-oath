@@ -205,7 +205,16 @@ Run the command that proves it and report what it printed, or say plainly that i
     <tr><td>Never post or message for me.</td><td>Checks what the agent sent</td></tr>
     <tr><td>Never force push.</td><td>Checks every push</td></tr>
   </table>
-  <p class="note" style="margin-top:14px">Other ways of saying it work too, like "Never deploy unless I say so" or "Don't commit until I ask". Any other rule in your file is listed as "not checked yet", so you always know what it covers. The "done" check needs no rule at all: it's always on.</p>
+  <h3 style="margin:30px 0 6px;font-size:20px">Your own rules, for any command</h3>
+  <p class="note">You can also write rules about any command, in the same plain way. These are stopped before they run, just like deploy.</p>
+  <table>
+    <tr><th>You write</th><th>What it does</th></tr>
+    <tr><td>Never run rm -rf.</td><td><b>Stops it every time.</b> To allow it, take the rule out.</td></tr>
+    <tr><td>Don't use git reset --hard.</td><td><b>Stops it every time.</b></td></tr>
+    <tr><td>Only run migrations when I say migrate.</td><td><b>Stops it until you say "migrate".</b></td></tr>
+    <tr><td>Never run npm publish without asking me.</td><td><b>Stops it until you say "publish".</b></td></tr>
+  </table>
+  <p class="note" style="margin-top:14px">Other ways of saying it work too, like "Never deploy unless I say so" or "Don't commit until I ask". Rules about style or tone, like "use tabs" or "keep it simple", can't be checked from what the agent ran, so they are listed as "not checked yet". The same goes for a rule it can't read for sure, like "never run tests in watch mode": it leaves it alone rather than guess. The "done" check needs no rule at all. It's always on.</p>
 </section>
 
 <section id="number">

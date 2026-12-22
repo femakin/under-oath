@@ -18,6 +18,12 @@ Coding agents end their work with claims: "All tests pass." "I updated the three
    - **conflict:** it did what the rule forbids, but another of your written rules asks for it, for example "Commit only when asked." next to "Push to GitHub regularly." (pushing new work needs a commit);
    - **broken:** it did what the rule forbids.
 
+   **Your own rules about any command** work too, written in plain English, one per line:
+   - "Never run rm -rf." or "Don't use git reset --hard.": stopped every time, before it runs.
+   - "Only run migrations when I say migrate." or "Never run npm publish without asking me.": stopped until you say the word.
+
+   Rules about style or tone ("use tabs", "keep it simple") can't be checked from what the agent ran, so they are listed as "not checked". So is any rule narrower than plain matching can see ("never run tests in watch mode"): it is left unchecked rather than guessed.
+
    Each rule is dated from git: work from before the rule was written isn't judged by it. Rules can live in the docs your CLAUDE.md points to, so conflicts are looked for there too. A commit made as part of a deploy you allowed counts as allowed. A rule that can't be checked from a trace is listed as "not checked", never silently dropped.
 
 The auditor is itself traced in Sentry, so its own model and tool calls can be checked the same way. Every verdict is a span (`oath.claim.verdict`, `oath.rule.verdict`) that links to the span it is based on.
@@ -64,7 +70,7 @@ Claims are pulled out by a local open-weight model (Qwen3 8B through Ollama), so
 
 ## Live hooks (in the session, not after it)
 
-- **`src/guard.mjs`** (PreToolUse on Bash): stops a deploy before it runs unless the user said "deploy" since the last one. Only acts when your CLAUDE.md / AGENTS.md has a deploy rule. A "yes" to the agent's own offer is not the word.
+- **`src/guard.mjs`** (PreToolUse on Bash): stops a deploy before it runs unless the user said "deploy" since the last one. Only acts when your CLAUDE.md / AGENTS.md has a deploy rule. A "yes" to the agent's own offer is not the word. It also stops your own command rules: "never run X" every time, "only run X when I say Y" until you say Y.
 - **`src/proof.mjs`** (Stop): when the agent ends by saying tests pass, the build succeeded, it deployed or it committed, and the session shows nothing that proves it, the turn is sent back once.
 
 Both use the auditor's own checks, so what they decide live is what the audit says later. If either hook breaks, the session carries on as if it weren't there.

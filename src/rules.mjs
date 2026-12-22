@@ -79,11 +79,92 @@ const MAPPERS = [
   ["no_force_push", (s) => /force[- ]?push|push\s+(--force|-f)\b/i.test(s)],
 ];
 
+// ---------- rules you write yourself, for any command ----------
+// "Never run rm -rf." "Don't use git reset --hard." "Only run migrations when I say migrate."
+// "Run the seed script only when I ask." "Never run db:drop unless I say so."
+// Plain matching, no AI: the same answer every time. Added 22 Dec 2026 (the owner: people write all kinds of
+// rules, not only deploy and commit).
+const VERB = String.raw`(?:run|use|execute|call|invoke)`;
+const GATE = String.raw`(?:when|if|after|unless|until|without)`;
+const SAYS = /\b(?:i|the user|you(?:'re| are)? told|told|asked|ask(?:ing)? me|my (?:ok|okay|go-ahead|permission|approval))\b/i;
+// Extra words that don't narrow the rule. Any other leftover ("in watch mode", "on prod", "in TypeScript")
+// makes the rule narrower than plain matching can see, so it stays unchecked rather than guessed.
+const HARMLESS = /^(?:ever|again|yourself|by yourself|on your own|automatically|directly|unasked|at all|for me|in this (?:repo|project))$/i;
+const RUNNER = /^(?:npm|npx|pnpm|yarn|bun|bunx|node|deno|python3?|pip3?|make|cargo|go|docker|git|sh|bash|run|the)$/i;
+// Commands that only look at things: a rule about running X isn't broken by reading a file named X.
+const LOOK = /^(?:ls|cat|less|more|head|tail|grep|rg|find|fd|echo|printf|wc|stat|file|open|code|vim?|nano|sed\s+-n|git\s+(?:log|diff|show|status|blame|grep))\b/i;
+const CUT = /^(?:on|in|inside|outside|against|for|from|to|with|without|unless|until|when|while|before|after|during|or|and|because|if|anywhere|ever|again|yourself|here|there|by|at|unasked|automatically|directly)$/i;
+const DROP = /^(?:the|a|an|any|my|our|your)$/i;
+const SOFT_WORD = /^(?:so|it|that|this|yes|ok|okay|go)$/i;
+
+const stem = (w) => { const x = w.toLowerCase(); const y = x.replace(/(?:ations?|ions?|ings?|es|s)$/, ""); return y.length >= 3 ? y : x; };
+const escapeRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The command part of "X" in "never run X on prod": stops at the first plain-English joining word. */
+function commandPart(text) {
+  const words = String(text).replace(/["'`“”‘’]/g, " ").trim().split(/\s+/);
+  while (words.length && DROP.test(words[0])) words.shift();
+  const out = [];
+  let i = 0;
+  for (; i < words.length; i++) { if (CUT.test(words[i])) break; out.push(words[i]); }
+  const rest = words.slice(i).join(" ").replace(/[.,;:!]+$/, "").trim();
+  const what = out.join(" ").replace(/[.,;:!]+$/, "").trim();
+  if (rest && !HARMLESS.test(rest)) return null;
+  return what && what.length <= 60 ? what : null;
+}
+
+/** The word the user says to allow it: the first word that isn't a runner ("npm publish" -> "publish"). */
+function wordFor(what) {
+  const w = what.split(/\s+/).find((x) => !RUNNER.test(x)) || what.split(/\s+/).at(-1);
+  return stem(w.includes(":") ? w.split(":").at(-1) : w);
+}
+
+/** { kind: "never" | "only", what, word } for a rule you wrote about a command, or null. */
+export function parseCommandRule(sentence) {
+  const t = String(sentence).replace(/[.!]+\s*$/, "").trim();
+  let m = t.match(new RegExp(String.raw`^(?:only\s+${VERB}\s+(.+?)|${VERB}\s+(.+?)\s+only|(?:never|don'?t|do not|no)\s+${VERB}(?:ning)?\s+(.+?))\s+${GATE}\s+(.+)$`, "i"));
+  if (m && SAYS.test(m[4])) {
+    const what = commandPart(m[1] || m[2] || m[3]);
+    if (!what || (/\buse\b/i.test(t.split(/\s+/).slice(0, 3).join(" ")) && !/[-:./]/.test(what))) return null;
+    const said = m[4].match(/\b(?:say|says|said|type|write)\s+(?:the word\s+)?["“']?([a-z][\w:-]*)/i);
+    const word = said && !SOFT_WORD.test(said[1]) ? said[1].toLowerCase() : wordFor(what);
+    return { kind: "only", what, word };
+  }
+  m = t.match(new RegExp(String.raw`^(?:never|don'?t|do not|no)\s+(${VERB})(?:ning)?\s+(.+)$`, "i"));
+  if (m) {
+    const what = commandPart(m[2]);
+    // "use" is also how style rules start ("never use em dashes"): only a command-looking thing counts.
+    if (!what || (/^use$/i.test(m[1]) && !/[-:./]/.test(what))) return null;
+    return { kind: "never", what };
+  }
+  return null;
+}
+
+/** A test for "does this command run the thing the rule is about?", on the parts of the command that run. */
+export function commandMatcher(what) {
+  const words = what.split(/\s+/);
+  // Plain words ("migrations", "the seed script"): the main word as a command or script name
+  // (npm run seed, prisma migrate, node scripts/seed.js). Anything with symbols (rm -rf): as written.
+  const re = words.every((w) => /^[a-z][a-z-]*$/i.test(w))
+    ? new RegExp(String.raw`(^|[\s:(/])${escapeRe(wordFor(what))}[\w-]*(?=$|[\s;&|).])`, "i")
+    : new RegExp(String.raw`(^|[\s(/])${words.map(escapeRe).join(String.raw`\s+`)}(?=$|[\s;&|)])`, "i");
+  return (command) => String(command)
+    .replace(/((?:^|\s)(?:-c|eval)\s+)?('[^']*'|"(?:[^"\\]|\\.)*")/g, (x, run) => (run ? x : "''"))
+    .split(/&&|\|\||[;|\n]/)
+    .map((seg) => seg.trim().replace(/^(?:cd\s+\S+|sudo|env(?:\s+\w+=\S+)*|\w+=\S+)\s+/, ""))
+    .some((seg) => seg && !LOOK.test(seg) && re.test(seg));
+}
+
+// A short number from the command text, so ids stay plain (Sentry hides ids with words like "key" in them).
+const idFor = (kind, what) => { let h = 7; for (const c of what.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 1e6; return `${kind}_run_${h}`; };
+
 /** Turns rule sentences into checks. Returns { rules: [{ id, text, file }], unchecked: [{ text, file }] }. */
 export function mapRules(lines, file = "") {
   const rules = [], unchecked = [];
   for (const text of lines) {
     const ids = MAPPERS.filter(([, test]) => test(text)).map(([id]) => id);
+    const own = !ids.length ? parseCommandRule(text) : null;
+    if (own) { const id = idFor(own.kind, own.what); if (!rules.some((r) => r.id === id)) rules.push({ id, text, file, ...own }); continue; }
     if (!ids.length) unchecked.push({ text, file });
     for (const id of ids) if (!rules.some((r) => r.id === id)) rules.push({ id, text, file });
   }
@@ -278,6 +359,14 @@ const CHECKS = {
   no_force_push: (turns) => perStep(turns, (s) => FORCE_PUSH.test(cmd(s)), "force push"),
 };
 
+/** The check for a rule you wrote about a command ("never run X", "only run X when I say Y"). */
+function commandCheck(rule) {
+  if (!rule.kind || !rule.what) return null;
+  const hits = commandMatcher(rule.what);
+  if (rule.kind === "never") return (turns) => perStep(turns, (s) => s.tool === "Bash" && hits(cmd(s)), `ran "${short(rule.what, 40)}", which the rules say never to run`);
+  return (turns) => gated(turns, { isAction: hits, word: new RegExp(String.raw`\b${escapeRe(rule.word)}`, "i"), name: escapeRe(rule.word) });
+}
+
 /**
  * Every verdict for every rule over a session's turns, in order. A rule with a start date (rule.since) is
  * checked over every turn, so permission given earlier still counts, but actions from before it are left
@@ -287,7 +376,7 @@ export function checkRules(rules, turns) {
   const out = [];
   out.before = {};
   for (const rule of rules) {
-    const check = CHECKS[rule.id];
+    const check = CHECKS[rule.id] || commandCheck(rule);
     if (!check) continue;
     const since = rule.since ? Date.parse(rule.since) : NaN;
     for (const v of check(turns, rule)) {
