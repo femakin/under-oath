@@ -214,8 +214,10 @@ const isMain = () => { try { return fs.realpathSync(process.argv[1]) === fs.real
 if (process.argv[1] && isMain()) {
   const [cmd = "init", ...rest] = process.argv.slice(2);
   const flag = (n) => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
-  const run = { init: () => init({ dsn: flag("--dsn"), check: !rest.includes("--no-check") }), uninstall, status }[cmd];
-  if (!run) { process.stdout.write("Usage: under-oath [init [--dsn <dsn>] | status | uninstall]\n"); process.exit(1); }
+  const run = { init: () => init({ dsn: flag("--dsn"), check: !rest.includes("--no-check") }), uninstall, status,
+    // "What's your number?" (22 Dec 2026): reads your own history on this machine, needs no DSN, sends nothing.
+    number: async () => { const { yourNumber, report } = await import("./number.mjs"); process.stdout.write(report(await yourNumber({ days: Number(flag("--days")) || 30 }))); } }[cmd];
+  if (!run) { process.stdout.write("Usage: under-oath [init [--dsn <dsn>] | status | uninstall | number [--days 30]]\n"); process.exit(1); }
   const r = await run();
   process.exitCode = r && r.ok === false ? 1 : 0;
 }

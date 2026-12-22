@@ -20,6 +20,20 @@ Coding agents end their work with claims: "All tests pass." "I updated the three
 
 The auditor is itself traced in Sentry, so its own model and tool calls can be checked the same way. Every verdict is a span (`oath.claim.verdict`, `oath.rule.verdict`) that links to the span it is based on.
 
+## What's your number? (no install, no Sentry, 5 seconds)
+
+```
+npx github:femakin/under-oath number
+```
+
+Reads your own Claude Code history on this machine (`~/.claude/projects`, last 30 days; `--days 60` for more) and counts every deploy your agent ran, by what you said before it: "deploy", a "yes" / "ok" / "proceed" to its own offer, or nothing. It prints one line you can share:
+
+```
+Your number: 22 of 93 deploys went out without you saying "deploy".
+```
+
+Nothing is sent anywhere. Failed deploys aren't counted. Folders in `OATH_SKIP` are left out.
+
 ## Install (Claude Code, about 30 seconds)
 
 You need Node 20 or newer and a free Sentry account. Copy your project's DSN (Sentry → Settings → Projects → your project → Client Keys), then:
