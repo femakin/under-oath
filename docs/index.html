@@ -99,7 +99,8 @@ footer{padding:40px 0 70px;color:var(--dim);font-size:14px;border-top:1px solid 
     <a href="#sentry">3 · Saved in Sentry</a>
     <a href="#month">4 · My real month</a>
     <a href="#rules">5 · Your rules</a>
-    <a href="#number">6 · Your number</a>
+    <a href="#questions">6 · Questions</a>
+    <a href="#number">7 · Your number</a>
   </nav>
 </header>
 
@@ -215,6 +216,22 @@ Run the command that proves it and report what it printed, or say plainly that i
     <tr><td>Never run npm publish without asking me.</td><td><b>Stops it until you say "publish".</b></td></tr>
   </table>
   <p class="note" style="margin-top:14px">Other ways of saying it work too, like "Never deploy unless I say so" or "Don't commit until I ask". Rules about style or tone, like "use tabs" or "keep it simple", can't be checked from what the agent ran, so they are listed as "not checked yet". The same goes for a rule it can't read for sure, like "never run tests in watch mode": it leaves it alone rather than guess. The "done" check needs no rule at all. It's always on.</p>
+</section>
+
+<section id="questions">
+  <div class="kicker">Questions</div>
+  <h2>Is it only about saying "deploy"?</h2>
+  <p class="note">No. Deploy is just the example that hurt me most. Under Oath does three things:</p>
+  <table>
+    <tr><th>Part</th><th>What it does</th><th>Needs rules?</th></tr>
+    <tr><td><b>Your rules</b></td><td>Checks the agent follows the rules you wrote, and stops the risky ones before they run</td><td>Yes</td></tr>
+    <tr><td><b>The "done" check</b></td><td>When the agent says the tests passed, or it built, deployed or committed, it checks something it ran shows that. If not, it's sent back once</td><td>No</td></tr>
+    <tr><td><b>The record</b></td><td>Saves every step in your Sentry: what the agent asked the AI, what it ran, and what it cost</td><td>No</td></tr>
+  </table>
+  <h3 style="margin:30px 0 6px;font-size:20px">I don't have any rules</h3>
+  <p class="note">You still get the "done" check and the record in Sentry. Add one line to a file called CLAUDE.md in your project, like "Deploy only when I say deploy", and the rule checks start working too.</p>
+  <h3 style="margin:30px 0 6px;font-size:20px">I don't use Claude Code</h3>
+  <p class="note">Today it works with Claude Code only, because it plugs into Claude Code's own checkpoints. It already reads AGENTS.md, the rules file other coding agents use, and the checks don't depend on Claude. Support for other agents is next.</p>
 </section>
 
 <section id="number">
