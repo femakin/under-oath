@@ -2,6 +2,8 @@
 
 **Put your coding agent under oath.** The rules you wrote for it are its oath. Its "done" is its testimony. Its own trace in Sentry is the evidence.
 
+**See it work, no login:** [femakin.github.io/under-oath](https://femakin.github.io/under-oath/) replays a real Claude Code session where a deploy is stopped on a "yes", a "done" with no proof is sent back, and a month of real work is checked.
+
 Coding agents end their work with claims: "All tests pass." "I updated the three files." "Build succeeded." Most of the time nobody checks. Under Oath does.
 
 1. **Recorder.** Claude Code's sessions are sent to Sentry Agent Tracing as spans: the agent run, each model call (tokens, cost), and each tool call (the command, and whether it passed). Everything is cleaned on your machine before it is sent: keys, tokens, passwords, emails and phone numbers are removed, and long outputs are cut to a short summary.

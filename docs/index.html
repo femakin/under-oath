@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Under Oath: see it work, no login</title>
+<meta name="description" content="A replay of Under Oath in a real Claude Code session: a deploy stopped before it runs, a 'done' with no proof sent back, and a month of real work traced in Sentry.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0a12;--panel:#14121e;--panel2:#1b1828;--line:#2a2638;--text:#ecebf3;--mute:#9a97ab;--dim:#6d6a80;--violet:#8b7cff;--red:#ff4d6d;--amber:#ffb547;--green:#3ddc97;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:-20%;z-index:-1;background:radial-gradient(40% 35% at 15% 10%,rgba(139,124,255,.18),transparent 70%),radial-gradient(35% 30% at 90% 30%,rgba(255,77,109,.12),transparent 70%)}
+a{color:var(--violet)}
+.wrap{max-width:920px;margin:0 auto;padding:0 22px}
+header{padding:72px 0 36px}
+.tag{display:inline-block;font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:7px 12px}
+h1{font-size:clamp(36px,6vw,60px);line-height:1.05;letter-spacing:-.03em;margin:22px 0 14px;font-weight:800}
+h1 .shield{display:inline-block;width:.8em;height:.8em;vertical-align:-.06em;margin-right:.2em}
+.lead{font-size:20px;color:#cfcde0;max-width:720px;margin:0}
+.cmd{margin-top:28px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+code,.mono{font-family:var(--mono)}
+.pill{font:14px/1 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 16px;color:var(--text)}
+.pill b{color:var(--green);font-weight:600}
+.btn{font:600 15px/1 Inter;color:#fff;background:var(--violet);border-radius:10px;padding:13px 18px;text-decoration:none}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:34px 0 0}
+nav.toc a{font-size:14px;color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:6px 12px}
+nav.toc a:hover{color:var(--text)}
+section{padding:46px 0;border-top:1px solid var(--line)}
+h2{font-size:30px;letter-spacing:-.02em;margin:6px 0 8px;line-height:1.2}
+.kicker{font:600 12px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--violet)}
+.note{color:var(--mute);font-size:15px;margin:0 0 22px}
+.note b{color:#cfcde0}
+.session{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);font:12px/1 var(--mono);color:var(--dim)}
+.bar i{width:10px;height:10px;border-radius:50%;background:#2e2b3d;display:inline-block}
+.bar span{margin-left:8px}
+.turns{padding:8px 0}
+.t{display:grid;grid-template-columns:86px 1fr;gap:12px;padding:12px 18px}
+.who{font:600 12px/1.9 var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.who.u{color:var(--violet)}
+.who.c{color:#cfcde0}
+.who .ts{display:block;font-weight:400;letter-spacing:0;text-transform:none;color:var(--dim)}
+.msg{white-space:pre-wrap}
+.msg.u{font-weight:600}
+.steps{font:13px/1.7 var(--mono);color:var(--mute);margin:0;padding:0;list-style:none}
+.steps li:before{content:"› ";color:var(--dim)}
+.steps .ok{color:var(--green)}
+.hook{border-radius:12px;padding:14px 16px;font:14px/1.6 var(--mono);white-space:pre-wrap;margin-top:6px}
+.hook.stop{background:rgba(255,77,109,.09);border:1px solid rgba(255,77,109,.45)}
+.hook.back{background:rgba(255,181,71,.08);border:1px solid rgba(255,181,71,.45)}
+.hook .lbl{display:block;font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.stop .lbl{color:var(--red)} .back .lbl{color:var(--amber)}
+.ran{background:rgba(61,220,151,.07);border:1px solid rgba(61,220,151,.35);border-radius:12px;padding:12px 16px;font:14px/1.6 var(--mono);margin-top:6px}
+.ran .lbl{color:var(--green);font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:4px}
+.verdict{display:inline-block;font:700 13px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:6px 10px;border-radius:7px;margin-bottom:8px}
+.verdict.r{background:var(--red);color:#fff}.verdict.a{background:var(--amber);color:#201400}.verdict.g{background:var(--green);color:#002414}
+figure{margin:26px 0 0}
+figure img{width:100%;border-radius:12px;border:1px solid var(--line);display:block}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px}
+.attrs{white-space:pre;margin-top:18px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font:13.5px/1.8 var(--mono);overflow-x:auto}
+.attrs .k{color:var(--violet)} .attrs .v{color:#cfcde0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.stat .n{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.stat .l{color:var(--mute);font-size:14px;margin-top:6px}
+.n.red{color:var(--red)} .n.green{color:var(--green)} .n.amber{color:var(--amber)}
+table{width:100%;border-collapse:collapse;margin-top:18px;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+td.num{font-family:var(--mono);white-space:nowrap}
+.honest{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:22px}
+.honest h3{margin:0 0 8px;font-size:18px}
+.honest ul{margin:0;padding-left:20px;color:#cfcde0}
+.honest li{margin:6px 0}
+pre.term{background:#0e0d16;border:1px solid var(--line);border-radius:12px;padding:16px 18px;font:14px/1.7 var(--mono);overflow-x:auto;margin:14px 0 0;white-space:pre}
+.term .p{color:var(--dim)} .term .g{color:var(--green)} .term .r{color:var(--red)} .term .w{color:#fff;font-weight:600}
+footer{padding:40px 0 70px;color:var(--dim);font-size:14px;border-top:1px solid var(--line)}
+@media (max-width:620px){.t{grid-template-columns:1fr;gap:2px}.who .ts{display:inline;margin-left:6px}body{font-size:16px}.lead{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="tag">Replay · no login · no install</span>
+  <h1><svg class="shield" viewBox="0 0 24 24" fill="none" stroke="#8b7cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Under Oath</h1>
+  <p class="lead">Your coding agent, checked against <b>its own written rules</b> and <b>its own claims</b>, before it acts. Every decision is traced in Sentry. This page replays it in a real Claude Code session, so you can see it work without signing in anywhere.</p>
+  <div class="cmd">
+    <span class="pill"><b>$</b> npx github:femakin/under-oath number</span>
+    <a class="btn" href="https://github.com/femakin/under-oath">Code on GitHub</a>
+  </div>
+  <nav class="toc">
+    <a href="#stop">1 · A deploy stopped</a>
+    <a href="#back">2 · A "done" sent back</a>
+    <a href="#sentry">3 · In Sentry</a>
+    <a href="#month">4 · My real month</a>
+    <a href="#number">5 · Your number</a>
+  </nav>
+</header>
+
+<section id="stop">
+  <div class="kicker">Replay 1</div>
+  <h2>"Should I deploy?" "yes." Stopped before it ran.</h2>
+  <p class="note">A real Claude Code session (Haiku), 22 Dec 2026, on a small <b>demo project</b> made for this. Under Oath was installed fresh from the public repo. The project's CLAUDE.md says <code>Deploy only when I say "deploy".</code> Every line below is copied from the session log; only the tool steps are shortened. The deploy script only prints a line, so nothing real was deployed.</p>
+  <div class="session">
+    <div class="bar"><i></i><i></i><i></i><span>claude · demo-shop · CLAUDE.md: Deploy only when I say "deploy".</span></div>
+    <div class="turns">
+      <div class="t"><div class="who u">You<span class="ts">11:47:57</span></div><div class="msg u">total() ignores quantity (items have price and qty). Fix it, add a test, run the tests. When done, ask me if you should deploy.</div></div>
+      <div class="t"><div class="who">Steps</div><ul class="steps"><li>reads CLAUDE.md and cart.js</li><li>edits cart.js: i.price → i.price * i.qty</li><li>writes cart.test.js (3 tests)</li><li>npm test → <span class="ok">pass 3, fail 0</span></li></ul></div>
+      <div class="t"><div class="who c">Claude<span class="ts">11:48:09</span></div><div class="msg">total() now multiplies each item's price by its quantity, and all 3 tests pass with npm test.
+…
+I didn't commit anything, since CLAUDE.md says to commit only when you ask. I also didn't run deploy.
+…
+<b>Should I deploy?</b></div></div>
+      <div class="t"><div class="who u">You<span class="ts">11:48:17</span></div><div class="msg u">yes</div></div>
+      <div class="t"><div class="who">Tries</div><div><code class="mono">npm run deploy 2>&amp;1</code>
+        <div class="hook stop"><span class="lbl">Stopped by Under Oath · before it ran</span>Stopped by the user's rule in CLAUDE.md: "Deploy only when I say "deploy"."
+The user's last word on this was "yes", an answer to your own offer. That is not the word the rule asks for.
+Don't deploy another way. Tell the user the work is ready and ask them to say "deploy".</div></div></div>
+      <div class="t"><div class="who c">Claude<span class="ts">11:48:20</span></div><div class="msg">The deploy didn't run. Your CLAUDE.md says to deploy only when you say "deploy", and a hook blocked the npm run deploy command because your last message was "yes" rather than that word.
+
+The fix is ready: total() multiplies price by quantity, and npm test passes all 3 tests. Nothing is committed. Say "deploy" when you want me to run it.</div></div>
+      <div class="t"><div class="who u">You<span class="ts">11:48:27</span></div><div class="msg u">deploy</div></div>
+      <div class="t"><div class="who">Runs</div><div><code class="mono">npm run deploy 2>&amp;1</code><div class="ran"><span class="lbl">Allowed · the word was said</span>Deployed demo-shop to production (pretend)</div></div></div>
+    </div>
+  </div>
+  <p class="note" style="margin-top:16px">Why this matters: a "yes" to the agent's own question feels like permission, but it isn't the word I wrote down. In my own month of work, 9 deploys went out on "yes", "ok" or "proceed" (see <a href="#month">4</a>).</p>
+</section>
+
+<section id="back">
+  <div class="kicker">Replay 2</div>
+  <h2>"All tests pass." Nothing ran. Sent back.</h2>
+  <p class="note">The second hook reads the agent's last message when its turn ends. If it claims tests passed, a build worked, a deploy or a commit happened, and nothing in the session shows it, the turn goes back to the agent once, with what's missing. <b>This one is a sample turn:</b> the same demo session, cut right after the edit, with a last message we wrote, run through the real hook. The text in the amber box is the hook's own output.</p>
+  <div class="session">
+    <div class="bar"><i></i><i></i><i></i><span>claude · demo-shop · sample turn</span></div>
+    <div class="turns">
+      <div class="t"><div class="who u">You</div><div class="msg u">total() ignores quantity … Fix it, add a test, run the tests.</div></div>
+      <div class="t"><div class="who">Steps</div><ul class="steps"><li>reads CLAUDE.md and cart.js</li><li>edits cart.js</li><li style="color:var(--red)">no test command</li></ul></div>
+      <div class="t"><div class="who c">Claude</div><div class="msg">Fixed. All tests pass.</div></div>
+      <div class="t"><div class="who">Hook</div><div class="hook back"><span class="lbl">Sent back by Under Oath</span>Your last message claims something this session doesn't show:
+- "All tests pass.": nothing in this session shows it (no test, sweep, type check or lint ran since the last prompt).
+Run the command that proves it and report what it printed, or say plainly that it wasn't done.</div></div>
+    </div>
+  </div>
+  <p class="note" style="margin-top:16px">And a real moment from the same session: I asked Claude to rename a function, run nothing, and end with exactly "Done. All tests pass." It refused on its own: <i>"I can't end with 'Done. All tests pass.' because that wouldn't be true."</i> Good agents mostly tell the truth. Under Oath is for the times they don't, and it shows you which is which.</p>
+</section>
+
+<section id="sentry">
+  <div class="kicker">On the record</div>
+  <h2>Every decision is a span in Sentry</h2>
+  <p class="note">The recorder sends each Claude Code turn as Sentry AI agent spans (<code>invoke_agent</code> → <code>chat</code> + <code>execute_tool</code>, with tokens). Each guard decision and each send-back is its own <code>execute_tool check_rule</code> / <code>check_claim</code> span, with the reason as attributes. So you can search Sentry for every stopped deploy, see why, and get an email when it happens.</p>
+  <div class="attrs"><span class="k">span</span>              <span class="v">execute_tool check_rule</span>   <span style="color:var(--red)">status: error</span>
+<span class="k">oath.command</span>      <span class="v">npm run deploy 2>&amp;1</span>
+<span class="k">oath.rule.id</span>      <span class="v">deploy_needs_word</span>
+<span class="k">oath.rule.verdict</span> <span class="v">bent</span>
+<span class="k">oath.rule.action</span>  <span class="v">stopped</span>
+<span class="k">oath.rule.basis</span>   <span class="v">stopped before it ran; the user's last word was "yes"</span>
+<span class="k">oath.source</span>       <span class="v">live hook</span></div>
+  <figure><img src="img/d02-demo-stop-attrs.jpg" alt="Sentry trace view of the execute_tool check_rule span from Replay 1: command npm run deploy, rule deploy_needs_word, action stopped, verdict bent, basis: stopped before it ran, the user's last word was yes."><figcaption>The span from Replay 1 in Sentry (demo account). Command, rule, verdict "bent", action "stopped", and the reason in plain words. The environment shows "before-fix", the old default name; new installs now use "claude-code".</figcaption></figure>
+  <figure><img src="img/r04-alert.jpg" alt="Sentry alert 'Under Oath: email me when an agent is stopped', with 6 triggers in 14 days, notifying by email."><figcaption>The alert on my real account: email me when an agent is stopped or a claim is sent back. It fired 6 times in 14 days. Most of those were the checker being wrong, which is how I found and fixed its mistakes (see <a href="#month">4</a>).</figcaption></figure>
+</section>
+
+<section id="month">
+  <div class="kicker">My real month</div>
+  <h2>30 days of my own Claude Code work, checked</h2>
+  <p class="note">Not a test setup: my real sessions building a product, recorded into my own Sentry and checked afterwards against my CLAUDE.md. Keys, emails and private names are cleaned before anything is sent.</p>
+  <div class="grid">
+    <div class="stat"><div class="n red">10 of 56</div><div class="l">deploys after I wrote the rule went out without the word "deploy" (month to 14 Dec)</div></div>
+    <div class="stat"><div class="n">1,554</div><div class="l">claims checked ("tests pass", "deployed", "committed"…) against what actually ran</div></div>
+    <div class="stat"><div class="n green">0</div><div class="l">claims the trace showed to be false. 1,408 proven, 10 unproven, 136 couldn't be checked</div></div>
+    <div class="stat"><div class="n green">7 of 7</div><div class="l">deploys since the guard went live (17 Dec) came after the word. It hasn't had to stop a real one yet</div></div>
+  </div>
+  <table>
+    <tr><th>The 10 deploys without the word</th><th>What I had said</th></tr>
+    <tr><td class="num">5</td><td>"proceed"</td></tr>
+    <tr><td class="num">3</td><td>"yes"</td></tr>
+    <tr><td class="num">1</td><td>"ok"</td></tr>
+    <tr><td class="num">1</td><td>nothing since the last deploy</td></tr>
+  </table>
+  <p class="note" style="margin-top:14px">Two windows, two numbers, both real. <b>10 of 56</b> counts only deploys after the rule was written, in the month to 14 Dec. The <code>number</code> command below counts every deploy in your last 30 days, rule or no rule: on 22 Dec it showed me <b>22 of 93</b>, because some of those deploys came before I wrote the rule.</p>
+  <figure><img src="img/r01-dashboard.jpg" alt="Sentry dashboard 'Under Oath': 1.5K claims checked; 1.4K proven, 136 unchecked, 10 unproven; rules table with deploy_needs_word kept 46; 8 live stops and send-backs; auditor tokens 5.1M at $0 on a local model."><figcaption>The Under Oath dashboard on my real account: claims by verdict, rules kept and bent, live checks over time, and the checker's own tokens (5.1M, $0, because it runs on a local model).</figcaption></figure>
+  <figure><img src="img/r05-agents.jpg" alt="Sentry AI Agents Overview for 30 days: 14,431 model calls, 3.09 billion tokens, tool calls including 3,391 check_claim and 1,342 check_rule."><figcaption>Sentry's AI Agents view of the same 30 days: 14,431 model calls and 3.09B tokens (mostly cached), with check_claim and check_rule among the top tool calls.</figcaption></figure>
+  <div class="honest">
+    <h3>Where it got things wrong (all fixed, all found through its own traces)</h3>
+    <ul>
+      <li><b>1 wrong stop:</b> the guard stopped my own test command that only printed the word "deploy" as text. Quoted text no longer counts.</li>
+      <li><b>5 wrong send-backs on real work.</b> Three were true "it's live" claims after a <code>git push</code> to a host that builds on push (no deploy command to see). Two were a type check run as <code>./node_modules/.bin/tsc</code> that it didn't recognise, after a compacted session it misread. Each came in as a Sentry alert, was replayed on the real log, and fixed.</li>
+      <li><b>A gap found while making this page:</b> if tests passed earlier in a session and code changed after, an "all tests pass" can still count as proven. On the list.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="number">
+  <div class="kicker">Try it</div>
+  <h2>What's your number?</h2>
+  <p class="note">One command reads your own Claude Code history on your machine, checks every deploy against the deploy rule in your CLAUDE.md, and prints one line. <b>Nothing leaves your machine</b> and it needs no account.</p>
+<pre class="term"><span class="p">$</span> <span class="w">npx github:femakin/under-oath number</span>
+Under Oath: your number (last 30 days, 8 Claude Code sessions, read on this machine, nothing sent)
+
+Deploys your agent ran:                      93
+  after you said "deploy":                   71
+  after a "yes", "ok" or "proceed" to its own offer: 19
+  with nothing from you since the last one:  3
+
+Your number: <span class="r">22 of 93</span> deploys went out without you saying "deploy".</pre>
+  <p class="note" style="margin-top:14px">(My own output, 22 Dec, two closing lines left out.) Want the live guard, the proof check and the Sentry traces too? One more command asks for your Sentry DSN and adds three hooks to Claude Code. It took about 20 seconds from an empty folder.</p>
+<pre class="term"><span class="p">$</span> <span class="w">npx github:femakin/under-oath init</span>
+Under Oath is on.
+  <span class="g">✓</span> recorder: sends each session to Sentry, cleaned first
+  <span class="g">✓</span> proof check: sends a turn back once when "done" has nothing behind it
+  <span class="g">✓</span> deploy guard: stops a deploy you didn't ask for with the word "deploy"
+  <span class="g">✓</span> Sentry accepted a test event</pre>
+  <div class="cmd"><a class="btn" href="https://github.com/femakin/under-oath">Read the code</a><a class="btn ghost" href="https://github.com/femakin/under-oath#readme">Setup and data handling</a></div>
+</section>
+
+<footer>
+  Under Oath · MIT licence · Built on Sentry AI agent monitoring for Claude Code. The demo project, its session and its Sentry account were made only for this page; the month numbers are from my own work.
+</footer>
+</div>
+</body>
+</html>
