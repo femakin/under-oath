@@ -98,7 +98,8 @@ footer{padding:40px 0 70px;color:var(--dim);font-size:14px;border-top:1px solid 
     <a href="#back">2 · A "done" sent back</a>
     <a href="#sentry">3 · Saved in Sentry</a>
     <a href="#month">4 · My real month</a>
-    <a href="#number">5 · Your number</a>
+    <a href="#rules">5 · Your rules</a>
+    <a href="#number">6 · Your number</a>
   </nav>
 </header>
 
@@ -189,6 +190,22 @@ Run the command that proves it and report what it printed, or say plainly that i
       <li><b>One I found while making this page:</b> if tests passed earlier and the code changed after, it can still accept "all tests pass". Fixing it next.</li>
     </ul>
   </div>
+</section>
+
+<section id="rules">
+  <div class="kicker">Your rules</div>
+  <h2>What do I write in CLAUDE.md?</h2>
+  <p class="note">Nothing special. Write your rules in plain English, the way you already do, one rule per line. Under Oath reads them as they are.</p>
+  <table>
+    <tr><th>Rules it understands today</th><th>What it does</th></tr>
+    <tr><td>Deploy only when I say "deploy".</td><td><b>Stops it before it runs</b>, and saves it in Sentry</td></tr>
+    <tr><td>Commit only when I ask.</td><td>Checks every commit, saves it in Sentry</td></tr>
+    <tr><td>No co-author lines in commit messages.</td><td>Checks every commit message</td></tr>
+    <tr><td>Never print keys or passwords.</td><td>Checks what the agent showed</td></tr>
+    <tr><td>Never post or message for me.</td><td>Checks what the agent sent</td></tr>
+    <tr><td>Never force push.</td><td>Checks every push</td></tr>
+  </table>
+  <p class="note" style="margin-top:14px">Other ways of saying it work too, like "Never deploy unless I say so" or "Don't commit until I ask". Any other rule in your file is listed as "not checked yet", so you always know what it covers. The "done" check needs no rule at all: it's always on.</p>
 </section>
 
 <section id="number">
