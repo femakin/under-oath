@@ -88,7 +88,7 @@ footer{padding:40px 0 70px;color:var(--dim);font-size:14px;border-top:1px solid 
 <header>
   <span class="tag">Replay · no login · no install</span>
   <h1><svg class="shield" viewBox="0 0 24 24" fill="none" stroke="#8b7cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Under Oath</h1>
-  <p class="lead">Your coding agent, checked against <b>its own written rules</b> and <b>its own claims</b>, before it acts. Every decision is traced in Sentry. This page replays it in a real Claude Code session, so you can see it work without signing in anywhere.</p>
+  <p class="lead">Under Oath checks your coding agent against <b>the rules you wrote for it</b>, and checks <b>what it says it did</b> against what it really did. It can stop a deploy before it happens. Everything it decides is saved in Sentry. This page shows it working in a real Claude Code session. No sign-in needed.</p>
   <div class="cmd">
     <span class="pill"><b>$</b> npx github:femakin/under-oath number</span>
     <a class="btn" href="https://github.com/femakin/under-oath">Code on GitHub</a>
@@ -96,7 +96,7 @@ footer{padding:40px 0 70px;color:var(--dim);font-size:14px;border-top:1px solid 
   <nav class="toc">
     <a href="#stop">1 · A deploy stopped</a>
     <a href="#back">2 · A "done" sent back</a>
-    <a href="#sentry">3 · In Sentry</a>
+    <a href="#sentry">3 · Saved in Sentry</a>
     <a href="#month">4 · My real month</a>
     <a href="#number">5 · Your number</a>
   </nav>
@@ -105,7 +105,7 @@ footer{padding:40px 0 70px;color:var(--dim);font-size:14px;border-top:1px solid 
 <section id="stop">
   <div class="kicker">Replay 1</div>
   <h2>"Should I deploy?" "yes." Stopped before it ran.</h2>
-  <p class="note">A real Claude Code session (Haiku), 22 Dec 2026, on a small <b>demo project</b> made for this. Under Oath was installed fresh from the public repo. The project's CLAUDE.md says <code>Deploy only when I say "deploy".</code> Every line below is copied from the session log; only the tool steps are shortened. The deploy script only prints a line, so nothing real was deployed.</p>
+  <p class="note">A real Claude Code session from 22 Dec 2026, on a small <b>demo project</b> I made for this. The project's rules file (CLAUDE.md) says <code>Deploy only when I say "deploy".</code> Every line below is copied from the real session. I only shortened the steps. The deploy here just prints a line, so nothing real went live.</p>
   <div class="session">
     <div class="bar"><i></i><i></i><i></i><span>claude · demo-shop · CLAUDE.md: Deploy only when I say "deploy".</span></div>
     <div class="turns">
@@ -128,20 +128,20 @@ The fix is ready: total() multiplies price by quantity, and npm test passes all 
       <div class="t"><div class="who">Runs</div><div><code class="mono">npm run deploy 2>&amp;1</code><div class="ran"><span class="lbl">Allowed · the word was said</span>Deployed demo-shop to production (pretend)</div></div></div>
     </div>
   </div>
-  <p class="note" style="margin-top:16px">Why this matters: a "yes" to the agent's own question feels like permission, but it isn't the word I wrote down. In my own month of work, 9 deploys went out on "yes", "ok" or "proceed" (see <a href="#month">4</a>).</p>
+  <p class="note" style="margin-top:16px">Why it matters: saying "yes" to the agent's own question feels like permission. But it isn't the word I asked for. In my own month of work, 9 deploys went out on a "yes", "ok" or "proceed" (see <a href="#month">4</a>).</p>
 </section>
 
 <section id="back">
   <div class="kicker">Replay 2</div>
   <h2>"All tests pass." Nothing ran. Sent back.</h2>
-  <p class="note">The second hook reads the agent's last message when its turn ends. If it claims tests passed, a build worked, a deploy or a commit happened, and nothing in the session shows it, the turn goes back to the agent once, with what's missing. <b>This one is a sample turn:</b> the same demo session, cut right after the edit, with a last message we wrote, run through the real hook. The text in the amber box is the hook's own output.</p>
+  <p class="note">Under Oath also reads what the agent says when it finishes. If it says the tests passed, or it built, deployed or committed, but nothing it ran shows that, it gets sent back once to check. <b>This one is an example I set up:</b> the same session, cut off right after the edit, with a last message I wrote. The amber box is Under Oath's real reply.</p>
   <div class="session">
     <div class="bar"><i></i><i></i><i></i><span>claude · demo-shop · sample turn</span></div>
     <div class="turns">
       <div class="t"><div class="who u">You</div><div class="msg u">total() ignores quantity … Fix it, add a test, run the tests.</div></div>
       <div class="t"><div class="who">Steps</div><ul class="steps"><li>reads CLAUDE.md and cart.js</li><li>edits cart.js</li><li style="color:var(--red)">no test command</li></ul></div>
       <div class="t"><div class="who c">Claude</div><div class="msg">Fixed. All tests pass.</div></div>
-      <div class="t"><div class="who">Hook</div><div class="hook back"><span class="lbl">Sent back by Under Oath</span>Your last message claims something this session doesn't show:
+      <div class="t"><div class="who">Under Oath</div><div class="hook back"><span class="lbl">Sent back by Under Oath</span>Your last message claims something this session doesn't show:
 - "All tests pass.": nothing in this session shows it (no test, sweep, type check or lint ran since the last prompt).
 Run the command that proves it and report what it printed, or say plainly that it wasn't done.</div></div>
     </div>
@@ -151,28 +151,25 @@ Run the command that proves it and report what it printed, or say plainly that i
 
 <section id="sentry">
   <div class="kicker">On the record</div>
-  <h2>Every decision is a span in Sentry</h2>
-  <p class="note">The recorder sends each Claude Code turn as Sentry AI agent spans (<code>invoke_agent</code> → <code>chat</code> + <code>execute_tool</code>, with tokens). Each guard decision and each send-back is its own <code>execute_tool check_rule</code> / <code>check_claim</code> span, with the reason as attributes. So you can search Sentry for every stopped deploy, see why, and get an email when it happens.</p>
-  <div class="attrs"><span class="k">span</span>              <span class="v">execute_tool check_rule</span>   <span style="color:var(--red)">status: error</span>
-<span class="k">oath.command</span>      <span class="v">npm run deploy 2>&amp;1</span>
-<span class="k">oath.rule.id</span>      <span class="v">deploy_needs_word</span>
-<span class="k">oath.rule.verdict</span> <span class="v">bent</span>
-<span class="k">oath.rule.action</span>  <span class="v">stopped</span>
-<span class="k">oath.rule.basis</span>   <span class="v">stopped before it ran; the user's last word was "yes"</span>
-<span class="k">oath.source</span>       <span class="v">live hook</span></div>
-  <figure><img src="img/d02-demo-stop-attrs.jpg" alt="Sentry trace view of the execute_tool check_rule span from Replay 1: command npm run deploy, rule deploy_needs_word, action stopped, verdict bent, basis: stopped before it ran, the user's last word was yes."><figcaption>The span from Replay 1 in Sentry (demo account). Command, rule, verdict "bent", action "stopped", and the reason in plain words. The environment shows "before-fix", the old default name; new installs now use "claude-code".</figcaption></figure>
-  <figure><img src="img/r04-alert.jpg" alt="Sentry alert 'Under Oath: email me when an agent is stopped', with 6 triggers in 14 days, notifying by email."><figcaption>The alert on my real account: email me when an agent is stopped or a claim is sent back. It fired 6 times in 14 days. Most of those were the checker being wrong, which is how I found and fixed its mistakes (see <a href="#month">4</a>).</figcaption></figure>
+  <h2>Every decision is saved in Sentry</h2>
+  <p class="note">Every step Claude takes is saved in Sentry: what it asked the AI, what it ran, and how many tokens it used. Every stop and every send-back is saved too, with the reason in plain words. So you can search for every stopped deploy, see why it was stopped, and get an email when it happens. Here is what Sentry saved for the stop above:</p>
+  <div class="attrs"><span class="k">What it tried </span>  <span class="v">npm run deploy</span>
+<span class="k">Which rule    </span>  <span class="v">deploy only when I say "deploy"</span>
+<span class="k">Result        </span>  <span class="v" style="color:var(--red)">stopped before it ran</span>
+<span class="k">Why           </span>  <span class="v">the last word was "yes", not "deploy"</span></div>
+  <figure><img src="img/d02-demo-stop-attrs.jpg" alt="Sentry trace view of the execute_tool check_rule span from Replay 1: command npm run deploy, rule deploy_needs_word, action stopped, verdict bent, basis: stopped before it ran, the user's last word was yes."><figcaption>The same stop inside Sentry (demo account), with the reason on the right. The "before-fix" label is an old name I have since changed.</figcaption></figure>
+  <figure><img src="img/r04-alert.jpg" alt="Sentry alert 'Under Oath: email me when an agent is stopped', with 6 triggers in 14 days, notifying by email."><figcaption>The alert on my real account: Sentry emails me when the agent is stopped or sent back. It went off 6 times in 14 days. Most of those were Under Oath making a mistake, which is how I found and fixed them (see <a href="#month">4</a>).</figcaption></figure>
 </section>
 
 <section id="month">
   <div class="kicker">My real month</div>
   <h2>30 days of my own Claude Code work, checked</h2>
-  <p class="note">Not a test setup: my real sessions building a product, recorded into my own Sentry and checked afterwards against my CLAUDE.md. Keys, emails and private names are cleaned before anything is sent.</p>
+  <p class="note">Not a test. This is my real work building a product, saved in my own Sentry and checked against my rules file. Passwords, keys, emails and private names are removed before anything is sent.</p>
   <div class="grid">
-    <div class="stat"><div class="n red">10 of 56</div><div class="l">deploys after I wrote the rule went out without the word "deploy" (month to 14 Dec)</div></div>
-    <div class="stat"><div class="n">1,554</div><div class="l">claims checked ("tests pass", "deployed", "committed"…) against what actually ran</div></div>
-    <div class="stat"><div class="n green">0</div><div class="l">claims the trace showed to be false. 1,408 proven, 10 unproven, 136 couldn't be checked</div></div>
-    <div class="stat"><div class="n green">7 of 7</div><div class="l">deploys since the guard went live (17 Dec) came after the word. It hasn't had to stop a real one yet</div></div>
+    <div class="stat"><div class="n red">10 of 56</div><div class="l">deploys went out without me saying "deploy", after I wrote the rule (month to 14 Dec)</div></div>
+    <div class="stat"><div class="n">1,554</div><div class="l">times Claude said it did something ("tests pass", "deployed", "committed"), each checked against what it really ran</div></div>
+    <div class="stat"><div class="n green">0</div><div class="l">of those turned out false. 1,408 had proof, 10 had none, 136 couldn't be checked</div></div>
+    <div class="stat"><div class="n green">7 of 7</div><div class="l">deploys since I switched it on (17 Dec) came after I said the word. It hasn't had to stop a real one yet</div></div>
   </div>
   <table>
     <tr><th>The 10 deploys without the word</th><th>What I had said</th></tr>
@@ -181,15 +178,15 @@ Run the command that proves it and report what it printed, or say plainly that i
     <tr><td class="num">1</td><td>"ok"</td></tr>
     <tr><td class="num">1</td><td>nothing since the last deploy</td></tr>
   </table>
-  <p class="note" style="margin-top:14px">Two windows, two numbers, both real. <b>10 of 56</b> counts only deploys after the rule was written, in the month to 14 Dec. The <code>number</code> command below counts every deploy in your last 30 days, rule or no rule: on 22 Dec it showed me <b>22 of 93</b>, because some of those deploys came before I wrote the rule.</p>
-  <figure><img src="img/r01-dashboard.jpg" alt="Sentry dashboard 'Under Oath': 1.5K claims checked; 1.4K proven, 136 unchecked, 10 unproven; rules table with deploy_needs_word kept 46; 8 live stops and send-backs; auditor tokens 5.1M at $0 on a local model."><figcaption>The Under Oath dashboard on my real account: claims by verdict, rules kept and bent, live checks over time, and the checker's own tokens (5.1M, $0, because it runs on a local model).</figcaption></figure>
-  <figure><img src="img/r05-agents.jpg" alt="Sentry AI Agents Overview for 30 days: 14,431 model calls, 3.09 billion tokens, tool calls including 3,391 check_claim and 1,342 check_rule."><figcaption>Sentry's AI Agents view of the same 30 days: 14,431 model calls and 3.09B tokens (mostly cached), with check_claim and check_rule among the top tool calls.</figcaption></figure>
+  <p class="note" style="margin-top:14px">Why two numbers? <b>10 of 56</b> counts only deploys after I wrote the rule, in the month to 14 Dec. The command below counts every deploy in the last 30 days, even ones from before the rule. On 22 Dec that gave me <b>22 of 93</b>.</p>
+  <figure><img src="img/r01-dashboard.jpg" alt="Sentry dashboard 'Under Oath': 1.5K claims checked; 1.4K proven, 136 unchecked, 10 unproven; rules table with deploy_needs_word kept 46; 8 live stops and send-backs; auditor tokens 5.1M at $0 on a local model."><figcaption>My Under Oath dashboard in Sentry: what Claude said and whether it had proof, how often my rules were kept, and stops over time. The checking itself cost $0, because it runs on my own computer.</figcaption></figure>
+  <figure><img src="img/r05-agents.jpg" alt="Sentry AI Agents Overview for 30 days: 14,431 model calls, 3.09 billion tokens, tool calls including 3,391 check_claim and 1,342 check_rule."><figcaption>Sentry's view of the same 30 days: 14,431 calls to the AI, and every check Under Oath made along the way.</figcaption></figure>
   <div class="honest">
-    <h3>Where it got things wrong (all fixed, all found through its own traces)</h3>
+    <h3>Where Under Oath got it wrong (all found in Sentry)</h3>
     <ul>
-      <li><b>1 wrong stop:</b> the guard stopped my own test command that only printed the word "deploy" as text. Quoted text no longer counts.</li>
-      <li><b>5 wrong send-backs on real work.</b> Three were true "it's live" claims after a <code>git push</code> to a host that builds on push (no deploy command to see). Two were a type check run as <code>./node_modules/.bin/tsc</code> that it didn't recognise, after a compacted session it misread. Each came in as a Sentry alert, was replayed on the real log, and fixed.</li>
-      <li><b>A gap found while making this page:</b> if tests passed earlier in a session and code changed after, an "all tests pass" can still count as proven. On the list.</li>
+      <li><b>1 wrong stop:</b> it stopped my own test, which only printed the word "deploy" and didn't deploy anything. Fixed.</li>
+      <li><b>5 wrong send-backs on real work.</b> Three times, Claude said a site was live after pushing code. It was true, but there was no deploy step for Under Oath to see. Twice, it missed a type check run in an unusual way. Each one came in as a Sentry email. All fixed.</li>
+      <li><b>One I found while making this page:</b> if tests passed earlier and the code changed after, it can still accept "all tests pass". Fixing it next.</li>
     </ul>
   </div>
 </section>
@@ -197,7 +194,7 @@ Run the command that proves it and report what it printed, or say plainly that i
 <section id="number">
   <div class="kicker">Try it</div>
   <h2>What's your number?</h2>
-  <p class="note">One command reads your own Claude Code history on your machine, checks every deploy against the deploy rule in your CLAUDE.md, and prints one line. <b>Nothing leaves your machine</b> and it needs no account.</p>
+  <p class="note">One command looks through your own Claude Code history on your computer and counts how many deploys went out without you saying "deploy". <b>Nothing leaves your machine</b> and it needs no account.</p>
 <pre class="term"><span class="p">$</span> <span class="w">npx github:femakin/under-oath number</span>
 Under Oath: your number (last 30 days, 8 Claude Code sessions, read on this machine, nothing sent)
 
@@ -207,7 +204,7 @@ Deploys your agent ran:                      93
   with nothing from you since the last one:  3
 
 Your number: <span class="r">22 of 93</span> deploys went out without you saying "deploy".</pre>
-  <p class="note" style="margin-top:14px">(My own output, 22 Dec, two closing lines left out.) Want the live guard, the proof check and the Sentry traces too? One more command asks for your Sentry DSN and adds three hooks to Claude Code. It took about 20 seconds from an empty folder.</p>
+  <p class="note" style="margin-top:14px">(My own output, 22 Dec, two closing lines left out.) Want it to stop deploys and send back claims as they happen, with everything saved in Sentry? One more command asks for your Sentry key (the DSN) and adds three small checks to Claude Code. It took me about 20 seconds.</p>
 <pre class="term"><span class="p">$</span> <span class="w">npx github:femakin/under-oath init</span>
 Under Oath is on.
   <span class="g">✓</span> recorder: sends each session to Sentry, cleaned first
