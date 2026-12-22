@@ -229,7 +229,7 @@ export function initSentry(env) {
   Sentry.init({
     dsn: env.SENTRY_DSN,
     tracesSampleRate: 1.0,
-    environment: env.OATH_ENVIRONMENT || env.RECEIPTS_ENVIRONMENT || "before-fix",
+    environment: env.OATH_ENVIRONMENT || env.RECEIPTS_ENVIRONMENT || "claude-code",
     release: "under-oath@0.1.0",
     serverName: "local",
     sendDefaultPii: false,
