@@ -1,0 +1,25 @@
+{
+  "name": "under-oath",
+  "version": "0.1.0",
+  "description": "Put your coding agent under oath: its rules and its claims, checked against its own trace in Sentry.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@sentry/node": "^11.27.0"
+  },
+  "bin": {
+    "under-oath": "src/init.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ]
+}
