@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Under Oath: see it work, no login</title>
-<meta name="description" content="A replay of Under Oath in a real Claude Code session: a deploy stopped before it runs, a 'done' with no proof sent back, and a month of real work traced in Sentry.">
+<meta name="description" content="You write rules for your coding agent, like &quot;deploy only when I say deploy&quot;. Under Oath checks the agent follows them, and checks that what it says it did really happened. See it work in a real Claude Code session.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -88,7 +88,7 @@ footer{padding:40px 0 70px;color:var(--dim);font-size:14px;border-top:1px solid 
 <header>
   <span class="tag">Replay · no login · no install</span>
   <h1><svg class="shield" viewBox="0 0 24 24" fill="none" stroke="#8b7cff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Under Oath</h1>
-  <p class="lead">Under Oath checks your coding agent against <b>the rules you wrote for it</b>, and checks <b>what it says it did</b> against what it really did. It can stop a deploy before it happens. Everything it decides is saved in Sentry. This page shows it working in a real Claude Code session. No sign-in needed.</p>
+  <p class="lead">You write rules for your coding agent in a file called CLAUDE.md, like <b>"deploy only when I say deploy"</b>. Under Oath makes sure the agent follows them, and stops it before it breaks one. It also checks that when the agent says <b>"done"</b> or <b>"all tests pass"</b>, it really did the work. Everything is saved in Sentry. This page shows it in a real Claude Code session. No sign-in needed.</p>
   <div class="cmd">
     <span class="pill"><b>$</b> npx github:femakin/under-oath number</span>
     <a class="btn" href="https://github.com/femakin/under-oath">Code on GitHub</a>
