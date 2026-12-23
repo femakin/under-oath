@@ -100,6 +100,7 @@ export function report(n) {
     ...(n.unclear ? [`  with no "deploy" from you earlier in that session: ${n.unclear}`] : []),
     "",
     `Your number: ${without} of ${n.deploys} deploys went out without you saying "deploy".`,
+    `(This counts every deploy in these ${n.days} days, even ones from before you had a rule like "Deploy only when I say deploy".)`,
     "",
     `Share it: "My coding agent deployed ${without} of ${n.deploys} times without me saying deploy. What's yours? npx github:femakin/under-oath number"`,
     "",
