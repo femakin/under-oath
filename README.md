@@ -73,6 +73,7 @@ You don't need a rule for the "done" check. It is always on.
   ```
 
   In those folders nothing is recorded, checked or sent.
+- To hide names (a client, another project), add `OATH_PRIVATE_WORDS=acme,projectx` to the same file. They are removed before anything is sent.
 
 ## Good to know
 
