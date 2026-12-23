@@ -28,7 +28,7 @@ Coding agents end their work with claims: "All tests pass." "I updated the three
 
 The auditor is itself traced in Sentry, so its own model and tool calls can be checked the same way. Every verdict is a span (`oath.claim.verdict`, `oath.rule.verdict`) that links to the span it is based on.
 
-## What's your number? (no install, no Sentry, 5 seconds)
+## What's your number? (no install, no Sentry, under a minute)
 
 ```
 npx github:femakin/under-oath number
@@ -39,6 +39,8 @@ Reads your own Claude Code history on this machine (`~/.claude/projects`, last 3
 ```
 Your number: 22 of 93 deploys went out without you saying "deploy".
 ```
+
+That one is mine. It counts the whole 30 days, even deploys from before I wrote the rule; counting only deploys after the rule, mine was 10 of 56.
 
 Nothing is sent anywhere. Failed deploys aren't counted. Folders in `OATH_SKIP` are left out.
 
