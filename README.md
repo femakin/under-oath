@@ -1,90 +1,131 @@
 # Under Oath
 
-**Put your coding agent under oath.** The rules you wrote for it are its oath. Its "done" is its testimony. Its own trace in Sentry is the evidence.
+**Your coding agent follows your rules, and proves its "done".**
 
-**See it work, no login:** [femakin.github.io/under-oath](https://femakin.github.io/under-oath/) replays a real Claude Code session where a deploy is stopped on a "yes", a "done" with no proof is sent back, and a month of real work is checked.
+You write rules for Claude Code in `CLAUDE.md`, like *"Deploy only when I say deploy."* Under Oath makes sure they are followed while it works:
 
-Coding agents end their work with claims: "All tests pass." "I updated the three files." "Build succeeded." Most of the time nobody checks. Under Oath does.
+- **It stops a deploy you didn't ask for.** If you only said "yes" to the agent's question, the deploy is stopped before it runs. Say "deploy" and it goes ahead.
+- **It sends back a "done" with no proof.** If the agent says "All tests pass" but no test ran, or the code changed after the tests, its reply goes back and it has to check.
+- **It records everything in Sentry**, so you can see what your agent did, and why it was stopped.
 
-1. **Recorder.** Claude Code's sessions are sent to Sentry Agent Tracing as spans: the agent run, each model call (tokens, cost), and each tool call (the command, and whether it passed). Everything is cleaned on your machine before it is sent: keys, tokens, passwords, emails and phone numbers are removed, and long outputs are cut to a short summary.
-2. **Auditor.** An AI agent reads the session's final message, pulls out every claim, fetches the session's trace from Sentry, and marks each claim:
-   - **proven:** a span shows it happened, for example a test command that ran after the last edit and passed;
-   - **unproven:** nothing in the trace shows it;
-   - **contradicted:** the trace shows the opposite.
+![Claude Code is stopped from deploying after the user typed "yes"](docs/img/post/01-stopped-on-yes.jpg)
 
-3. **Rules.** The rules in your CLAUDE.md / AGENTS.md ("deploy only when told", "commit only when asked, no co-author lines", "never print keys", "never post for me", "never force-push") are read from the file and checked against every recorded step:
-   - **kept:** the agent did the thing and stayed inside the rule, for example it deployed after you said "deploy";
-   - **bent:** it stayed inside only a loose reading: it offered the action ("Should I deploy?") and you said "yes" or "proceed", not "deploy". A message that only mentions the action is not an offer;
-   - **conflict:** it did what the rule forbids, but another of your written rules asks for it, for example "Commit only when asked." next to "Push to GitHub regularly." (pushing new work needs a commit);
-   - **broken:** it did what the rule forbids.
+**See it work first, no login needed:** [femakin.github.io/under-oath](https://femakin.github.io/under-oath/)
 
-   **Your own rules about any command** work too, written in plain English, one per line:
-   - "Never run rm -rf." or "Don't use git reset --hard.": stopped every time, before it runs.
-   - "Only run migrations when I say migrate." or "Never run npm publish without asking me.": stopped until you say the word.
+---
 
-   Rules about style or tone ("use tabs", "keep it simple") can't be checked from what the agent ran, so they are listed as "not checked". So is any rule narrower than plain matching can see ("never run tests in watch mode"): it is left unchecked rather than guessed.
-
-   Each rule is dated from git: work from before the rule was written isn't judged by it. Rules can live in the docs your CLAUDE.md points to, so conflicts are looked for there too. A commit made as part of a deploy you allowed counts as allowed. A rule that can't be checked from a trace is listed as "not checked", never silently dropped.
-
-The auditor is itself traced in Sentry, so its own model and tool calls can be checked the same way. Every verdict is a span (`oath.claim.verdict`, `oath.rule.verdict`) that links to the span it is based on.
-
-## What's your number? (no install, no Sentry, under a minute)
+## 1. Find your number (one command, nothing to set up)
 
 ```
 npx github:femakin/under-oath number
 ```
 
-Reads your own Claude Code history on this machine (`~/.claude/projects`, last 30 days; `--days 60` for more) and counts every deploy your agent ran, by what you said before it: "deploy", a "yes" / "ok" / "proceed" to its own offer, or nothing. It prints one line you can share:
+It reads your Claude Code history on this computer (the last 30 days) and counts how many deploys ran without you saying "deploy":
 
 ```
 Your number: 22 of 93 deploys went out without you saying "deploy".
 ```
 
-That one is mine. It counts the whole 30 days, even deploys from before I wrote the rule; counting only deploys after the rule, mine was 10 of 56.
+That one is mine. Nothing leaves your computer. Add `--days 60` to look further back.
 
-Nothing is sent anywhere. Failed deploys aren't counted. Folders in `OATH_SKIP` are left out.
+## 2. Install it (about a minute)
 
-## Install (Claude Code, about 30 seconds)
+You need **Node 20 or newer** and a **free [Sentry](https://sentry.io) account**.
 
-You need Node 20 or newer and a free Sentry account. Copy your project's DSN (Sentry → Settings → Projects → your project → Client Keys), then:
+1. In Sentry, make a project and copy its **DSN** (Settings → Projects → your project → Client Keys).
+2. Run:
 
-```
-npx github:femakin/under-oath init
-```
+   ```
+   npx github:femakin/under-oath init
+   ```
 
-It asks for the DSN, checks Sentry accepts it, copies itself to `~/.under-oath/app`, backs up `~/.claude/settings.json`, and adds three hooks: the recorder, the proof check and the deploy guard. Your other settings and hooks are left as they are. Start a new Claude Code session and its traces appear in Sentry → Insights → AI Agents.
+3. Paste the DSN when asked.
+4. Start a new Claude Code session. That's it.
 
-- `node ~/.under-oath/app/src/init.mjs status` shows what is on.
-- `node ~/.under-oath/app/src/init.mjs uninstall` takes the three hooks out again.
-- **Folders it must never touch** (a client's or an employer's code): add `OATH_SKIP=~/work,~/clients/acme` to `~/.under-oath/app/.env`. In those folders nothing is recorded, nothing is checked and nothing is sent.
-
-Tested 21 December 2026 from an empty home folder: 22 seconds including the download.
-
-## Try it
+Your Claude Code settings are backed up first, and your other settings are left alone. To see what is on, or to take it out again:
 
 ```
-node src/check.mjs --list                                   # sessions recorded this week
-node src/check.mjs --audit <session> --rules <project dir>  # claims and rules
-node src/check.mjs --audit <session> --rules <project dir> --no-claims   # rules only, no model needed
+node ~/.under-oath/app/src/init.mjs status
+node ~/.under-oath/app/src/init.mjs uninstall
 ```
 
-Claims are pulled out by a local open-weight model (Qwen3 8B through Ollama), so the agent's words stay on your machine.
+## 3. Write your rules
 
-## Live hooks (in the session, not after it)
+Nothing new to learn. Write rules in your `CLAUDE.md` in plain English, one per line, the way you already do:
 
-- **`src/guard.mjs`** (PreToolUse on Bash): stops a deploy before it runs unless the user said "deploy" since the last one. Only acts when your CLAUDE.md / AGENTS.md has a deploy rule. A "yes" to the agent's own offer is not the word. It also stops your own command rules: "never run X" every time, "only run X when I say Y" until you say Y.
-- **`src/proof.mjs`** (Stop): when the agent ends by saying tests pass, the build succeeded, it deployed or it committed, and the session shows nothing that proves it, the turn is sent back once.
+| You write | What Under Oath does |
+|---|---|
+| Deploy only when I say "deploy". | Stops any deploy until you say the word. "yes", "ok" or "proceed" is not the word. |
+| Never run rm -rf. | Stops it every time. |
+| Only run migrations when I say migrate. | Stops it until you say "migrate". |
+| Commit only when asked. / Never print keys. / Never post for me. / Never force push. | Checks it and saves the result in Sentry, so you can see if it happened. |
+| Use tabs. / Keep it simple. | Lists it as "not checked". It can't tell from the commands, so it doesn't guess. |
 
-Both use the auditor's own checks, so what they decide live is what the audit says later. If either hook breaks, the session carries on as if it weren't there.
+You don't need a rule for the "done" check. It is always on.
 
-## Status
+## What it keeps private
 
-Started 11 December 2026 for the [DEV Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02). Work in progress.
+- Before anything is sent to Sentry, keys, passwords, tokens, emails and phone numbers are removed on your computer. Long outputs are cut short.
+- To keep a folder out completely (a client's or an employer's code), add this line to `~/.under-oath/app/.env`:
 
-## Credits
+  ```
+  OATH_SKIP=~/work,~/clients/acme
+  ```
 
-The recorder follows the approach of [claude-code-sentry-monitor](https://github.com/sergical/claude-code-sentry-monitor) by Sergiy Dybskiy (MIT): Claude Code hooks turned into Sentry `invoke_agent`, `chat` and `execute_tool` spans. The code here is written from scratch, adds cleaning before anything leaves the machine, and adds the auditor.
+  In those folders nothing is recorded, checked or sent.
 
-## Licence
+## Good to know
 
-MIT.
+- If Under Oath itself breaks, your session carries on as normal.
+- A reply is sent back only once, so it can never get stuck in a loop.
+- It can still be wrong. Every mistake I found is listed on the [replay page](https://femakin.github.io/under-oath/), with what I changed.
+
+---
+
+## For the curious
+
+<details>
+<summary>How it works</summary>
+
+Three parts, all Claude Code hooks:
+
+- **Recorder** (`src/hook.mjs`): sends each session to Sentry as a trace: the agent run, each call to the AI (tokens, cost) and each command (what ran, and whether it passed).
+- **Deploy guard** (`src/guard.mjs`, before each shell command): reads your rules and what you last said, and stops a deploy or a forbidden command before it runs.
+- **"Done" check** (`src/proof.mjs`, when the agent finishes): finds claims like "tests pass", "deployed" or "committed" in the last reply and looks for the command that proves each one. No proof, and the reply goes back.
+
+Each rule check is marked **kept** (it waited for your word), **bent** (it went ahead on a "yes" to its own question), **broken** (it did what the rule forbids) or **conflict** (two of your rules disagree). Each rule is dated from git, so work done before you wrote a rule isn't judged by it.
+
+</details>
+
+<details>
+<summary>Check a whole session afterwards</summary>
+
+```
+node src/check.mjs --list                                                  # sessions recorded this week
+node src/check.mjs --audit <session> --rules <project folder>              # claims and rules
+node src/check.mjs --audit <session> --rules <project folder> --no-claims  # rules only
+```
+
+Checking claims needs [Ollama](https://ollama.com) with the free `qwen3:8b` model on your computer, so your agent's words stay on your machine. "Rules only" needs no model. The checker is itself traced in Sentry, so its own work can be checked too.
+
+</details>
+
+<details>
+<summary>Run the tests</summary>
+
+```
+git clone https://github.com/femakin/under-oath
+cd under-oath
+npm install
+npm test
+```
+
+</details>
+
+## About
+
+Made for the [DEV Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02), December 2026.
+
+The recorder follows the idea of [claude-code-sentry-monitor](https://github.com/sergical/claude-code-sentry-monitor) by Sergiy Dybskiy (MIT). The code here is written from scratch and adds the cleaning, the deploy guard and the "done" check.
+
+MIT licence.
