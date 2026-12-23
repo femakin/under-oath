@@ -162,6 +162,23 @@ test("proof: quoted claims are examples, not claims", () => {
   assert.equal(findClaims('The hook catches lines like "all tests pass" with no run.').length, 0);
 });
 
+test("proof: single-quoted phrases and descriptions of a demo are not claims (23 Dec 2026)", () => {
+  // The three wrong send-backs of 22-23 Dec, word for word where it matters.
+  assert.equal(findClaims("The twist: \"For a month, I checked every 'done', every 'all tests pass' and every deploy… It never lied to me.").length, 0);
+  assert.equal(findClaims("The demo session, word for word: Claude fixes the bug, the tests pass, and it asks to deploy.").length, 0);
+  assert.equal(findClaims("Then the fix: the real demo session typing itself out: tests pass, yes is stopped, deploy runs.").length, 0);
+  assert.equal(findClaims("The video shows the tests pass before it asks.").length, 0);
+  // Still claims: apostrophes don't hide them, and plain reports stay caught.
+  assert.deepEqual(findClaims("It's done: all tests pass.").map((c) => c.kind), ["test"]);
+  assert.deepEqual(findClaims("Fixed the header. The tests pass and the build succeeded.").map((c) => c.kind).sort(), ["build", "test"]);
+});
+
+test("proof: running on this computer is not a deploy claim (21 Dec 2026)", () => {
+  assert.equal(findClaims("It's live on your Mac.").length, 0);
+  assert.equal(findClaims("The page is live on localhost:3002.").length, 0);
+  assert.deepEqual(findClaims("It's live on tilzix.com.").map((c) => c.kind), ["deploy"]);
+});
+
 test("a sweep count on its own line is not a problem count", async () => {
   const { stepFailed, RE } = await import("../src/match.mjs");
   assert.equal(stepFailed({ status: "ok", result: "home 200\n14\nPROBLEMS: 0" }, "test"), false);

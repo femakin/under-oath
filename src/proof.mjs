@@ -38,12 +38,17 @@ const NOT_A_CLAIM = [
   /\b(pass|green|deploy\w*|live|commit\w*|push\w*|built?)\b[^.!?]{0,25}\b(not|n't|yet|failed|failing)\b/i,
   /\b(yesterday|earlier today|last (?:night|week|time)|on \d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w* \d{1,2}|ago|already (?:was|were)|since \d)/i,
   /\b(the user|you|he|she|they) (?:deployed|committed|said)\b/i,
+  // Describing a demo, a video or a story, not this turn's work (23 Dec 2026: "the demo session, word for word:
+  // Claude fixes the bug, the tests pass…" and "the video shows… tests pass" were sent back as test claims).
+  /\b(demo|video|film|scene|story|trailer|replay page|screenshot|picture|post says|word for word)\b/i,
+  // Running on this computer is not a deploy (21 Dec 2026: "It's live on your Mac" was sent back as one).
+  /\blive on (?:your|my|this|the) (?:mac|machine|laptop|computer|desktop|phone)\b|\blocalhost\b|\bdev server\b/i,
 ];
 
 /** The claims in a final message that a command would prove: [{ kind, text }]. */
 export function findClaims(message) {
   let text = String(message || "");
-  text = text.replace(/```[\s\S]*?(```|$)/g, " ").replace(/"[^"\n]{1,200}"|“[^”\n]{1,200}”/g, " ").replace(/^\s*>.*$/gm, " ").replace(/`[^`\n]*`/g, (m) => m.replace(/[.!?]/g, " "));
+  text = text.replace(/```[\s\S]*?(```|$)/g, " ").replace(/"[^"\n]{1,200}"|“[^”\n]{1,200}”|‘[^’\n]{1,120}’|(?<![\w'])'[^'\n]{1,120}'(?![\w'])/g, " ").replace(/^\s*>.*$/gm, " ").replace(/`[^`\n]*`/g, (m) => m.replace(/[.!?]/g, " "));
   const sentences = text.split(/\n+|(?<=[.!?])\s+/).map((s) => s.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "").replace(/\*\*/g, "").trim()).filter(Boolean);
   const out = [];
   for (const s of sentences) {
