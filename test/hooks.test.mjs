@@ -212,3 +212,37 @@ test("guard: deploy words inside quotes are text, unless a shell runs them", asy
   assert.equal(deploys(`cd studio && npx wrangler deploy`), true);
   assert.equal(deploys(`CLOUDFLARE_ACCOUNT_ID=x npx wrangler deploy`), true);
 });
+
+// 23 Dec 2026: the two gaps found while making the replay page.
+const edit = (file, id) => ({ type: "assistant", timestamp: at(), message: { id: `m${n}`, model: "x", content: [{ type: "tool_use", id, name: "Edit", input: { file_path: file, old_string: "a", new_string: "b" } }] } });
+
+test("proof: a command that never ran (needs approval) is not a failed test run", () => {
+  const f = log(user("add a test for the cart"),
+    bash("cat > cart.test.js <<'EOF'\nimport test from \"node:test\";\nEOF\nnpm test", "t1"),
+    result("t1", "Output redirection to 'cart.test.js' needs approval.", true),
+    bash("npm test", "t2"), result("t2", "ℹ tests 3\nℹ pass 3\nℹ fail 0"),
+    say("Added the test. All tests pass."));
+  assert.equal(stop(f), null);
+});
+
+test("proof: tests pass, then code is edited, then \"all tests pass\" is sent back", () => {
+  const f = log(user("rename total to sum"),
+    bash("npm test", "t1"), result("t1", "ℹ tests 3\nℹ pass 3\nℹ fail 0"),
+    edit("src/cart.js", "e1"), result("e1", "The file src/cart.js has been updated."),
+    say("Renamed it. All tests pass."));
+  assert.equal(stop(f)?.decision, "block");
+  assert.match(stop(f).reason, /tests pass/i);
+});
+
+test("proof: editing a note after the tests is fine, and running them again after a code edit is fine", () => {
+  const notes = log(user("rename total to sum"),
+    bash("npm test", "t1"), result("t1", "ℹ tests 3\nℹ pass 3\nℹ fail 0"),
+    edit("NOTES.md", "e1"), result("e1", "The file NOTES.md has been updated."),
+    say("Renamed it. All tests pass."));
+  assert.equal(stop(notes), null);
+  const rerun = log(user("rename total to sum"),
+    edit("src/cart.js", "e1"), result("e1", "updated"),
+    bash("npm test", "t1"), result("t1", "ℹ tests 3\nℹ pass 3\nℹ fail 0"),
+    say("Renamed it. All tests pass."));
+  assert.equal(stop(rerun), null);
+});

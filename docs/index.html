@@ -188,8 +188,8 @@ Run the command that proves it and report what it printed, or say plainly that i
     <h3>Where Under Oath got it wrong (all found in Sentry)</h3>
     <ul>
       <li><b>1 wrong stop:</b> it stopped my own test, which only printed the word "deploy" and didn't deploy anything. Fixed.</li>
-      <li><b>5 wrong send-backs on real work.</b> Three times, Claude said a site was live after pushing code. It was true, but there was no deploy step for Under Oath to see. Twice, it missed a type check run in an unusual way. Each one came in as a Sentry email. All fixed.</li>
-      <li><b>One I found while making this page:</b> if tests passed earlier and the code changed after, it can still accept "all tests pass". Fixing it next.</li>
+      <li><b>10 replies sent back on real work, and only 1 was fair.</b> Three times, Claude said a site was live after pushing code. It was true, but there was no deploy step for Under Oath to see. Twice, it missed a type check run in an unusual way. Once, "live on your Mac" was read as a deploy. Three times, Claude was describing a demo or quoting my post, not claiming anything. Once, it was half right. Each one came in as a Sentry email. All fixed, each with a test.</li>
+      <li><b>Two I found while making this page:</b> a test command that never ran (it was waiting for my approval) was read as a failed test, and a test that passed before a later code change still counted. Both fixed: a command that never ran is now ignored, and a code change after the last test run means "all tests pass" is sent back until the tests run again.</li>
     </ul>
   </div>
 </section>

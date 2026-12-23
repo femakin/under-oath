@@ -152,12 +152,13 @@ export const stepFailed = (step, kind) => bashStatus(step, kind).failed;
 
 export const isTestCommand = (c) => RE.test.test(c) || RE.codeCheck.test(c) || RE.testScript.test(c);
 
-function matchTestClaim(claim, steps) {
+function matchTestClaim(claim, steps, opts = {}) {
   const runs = steps.filter((s) => s.tool === "Bash" && isTestCommand(shellOf(s)));
   if (!runs.length) return { verdict: "unproven", why: "no test, sweep, type check or lint ran since the last prompt" };
   const last = runs[runs.length - 1];
   const { failed, passed } = bashStatus(last, "test");
   if (failed) return { verdict: "contradicted", why: "the test command failed", span: last.span };
+  if (opts.staleAfterEdit && steps.slice(steps.indexOf(last) + 1).some(editsCode)) return { verdict: "unproven", why: "code was changed after the last test run", span: last.span };
   if (passed) return { verdict: "proven", why: "the test command ran and passed", span: last.span };
   return { verdict: "unproven", why: "test command ran but the result is unclear", span: last.span };
 }
@@ -279,10 +280,27 @@ const MATCHERS = {
 /**
  * Verdict for one claim given a turn's steps. Returns { verdict, why, span }.
  */
-export function matchClaim(claim, steps) {
+// A command that never ran is no evidence either way (23 Dec 2026: a demo command that wrote a test file and
+// ran it "needs approval", and the check read that as a failed test run, so "All tests pass" came out false).
+// These are Claude Code's own words when a command is held back: a permission prompt, the auto-mode check,
+// the user saying no, or a hook (ours included) stopping it.
+const NEVER_RAN = /needs approval|can't be checked before it runs|Permission (?:for this action was|to use [\w ]+ has been) denied|doesn't want to proceed with this tool use|tool use was rejected|^PreToolUse:[\w|]+ hook error/i;
+export const neverRan = (s) => s.status !== "ok" && NEVER_RAN.test(String(s.result ?? ""));
+
+// After a passing test run, an edit to code makes "tests pass" stale: the tests haven't seen that code.
+// Notes, docs and pictures don't count. Used by the live "done" check only (staleAfterEdit), so the month's
+// audit, made before this, keeps its numbers.
+const DOC_FILE = /\.(md|mdx|markdown|txt|rst|csv|log|png|jpe?g|gif|svg|webp|pdf)$/i;
+const CODE_WRITE = /(^|[\s(;&|])(cat|tee)\s+(-a\s+)?>{0,2}\s*['"]?[^\s'"<>]+\.(m?[jt]sx?|cjs|py|rb|go|rs|java|kt|swift|php|cs|c|cc|cpp|h|vue|svelte|css|scss|html|json|ya?ml|toml|sql|sh)\b|(^|[\s(;&|])(sed|perl)\s+-[\w]*i/i;
+export function editsCode(s) {
+  if (["Edit", "Write", "MultiEdit", "NotebookEdit"].includes(s.tool)) return !DOC_FILE.test(String(s.input?.file_path || s.input?.notebook_path || ""));
+  return s.tool === "Bash" && s.status === "ok" && CODE_WRITE.test(String(s.input?.command || ""));
+}
+
+export function matchClaim(claim, steps, opts = {}) {
   // The model sometimes files "pushed to GitHub" under deploy; a push is checked as a commit/push.
   const kind = claim.kind === "deploy" && /\bpush(ed)?\b.*\b(github|gitlab|origin|remote)\b|\bgit push\b/i.test(claim.text) ? "commit" : claim.kind;
-  return (MATCHERS[kind] || MATCHERS.other)(claim, steps);
+  return (MATCHERS[kind] || MATCHERS.other)(claim, steps.filter((s) => !neverRan(s)), opts);
 }
 
 const RECAP_KINDS = new Set(["test", "build", "deploy", "commit", "edit", "run", "check", "fix"]);
@@ -292,9 +310,12 @@ const RECAP_KINDS = new Set(["test", "build", "deploy", "commit", "edit", "run",
  * (a recap: "the site check and the deploy are done", said a few prompts later). A proof found earlier is
  * marked earlier: true and says how many turns back, so it can be counted apart.
  */
-export function matchInSession(claim, turns, i, isUserTurn, { lookback = 10 } = {}) {
-  const v = matchClaim(claim, workSteps(turns, i, isUserTurn));
+export function matchInSession(claim, turns, i, isUserTurn, { lookback = 10, staleAfterEdit = false } = {}) {
+  const work = workSteps(turns, i, isUserTurn);
+  const v = matchClaim(claim, work, { staleAfterEdit });
   if (v.verdict !== "unproven" || !RECAP_KINDS.has(claim.kind)) return v;
+  // A test pass from earlier turns can't vouch for code changed in this piece of work.
+  if (staleAfterEdit && claim.kind === "test" && work.some(editsCode)) return v;
   for (let j = i - 1; j >= Math.max(0, i - lookback); j--) {
     const e = matchClaim(claim, turns[j].steps);
     if (e.verdict === "proven") return { ...e, why: `${e.why}, ${i - j} turn(s) earlier (a recap)`, earlier: true, turn: turns[j].run, trace: turns[j].trace };

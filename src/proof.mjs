@@ -63,7 +63,7 @@ export function unproven(turns) {
   const i = turns.length - 1;
   if (i < 0) return [];
   return findClaims(turns[i].final?.text)
-    .map((c) => ({ ...c, ...matchInSession(c, turns, i, isUserTurn) }))
+    .map((c) => ({ ...c, ...matchInSession(c, turns, i, isUserTurn, { staleAfterEdit: true }) }))
     .filter((c) => c.verdict === "unproven" || c.verdict === "contradicted");
 }
 
